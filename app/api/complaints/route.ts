@@ -57,7 +57,7 @@ function readField(
 }
 
 function getRateLimitKey(request: Request): string {
-  const secret = process.env.PUBLIC_RATE_LIMIT_SECRET;
+  const secret = process.env.RATE_LIMIT_HMAC_SECRET;
 
   if (!secret || secret.length < 32) {
     throw new Error("Rate limit secret is not configured");

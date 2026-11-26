@@ -75,10 +75,10 @@ function readString(
 }
 
 function getRateLimitKey(request: Request): string {
-  const secret = process.env.PUBLIC_RATE_LIMIT_SECRET;
+  const secret = process.env.RATE_LIMIT_HMAC_SECRET;
 
   if (!secret || secret.length < 32) {
-    throw new Error("PUBLIC_RATE_LIMIT_SECRET is missing or too short");
+    throw new Error("RATE_LIMIT_HMAC_SECRET is missing or too short");
   }
 
   const forwardedFor = request.headers.get("x-forwarded-for");
@@ -268,7 +268,7 @@ export async function POST(request: Request) {
       { status: 201, headers: noStore }
     );
   } catch (error) {
-    if (error instanceof Error && !error.message.includes("PUBLIC_RATE_LIMIT_SECRET")) {
+    if (error instanceof Error && !error.message.includes("RATE_LIMIT_HMAC_SECRET")) {
       if (
         error.message.startsWith("Please enter") ||
         error.message.startsWith("Invalid ") ||
