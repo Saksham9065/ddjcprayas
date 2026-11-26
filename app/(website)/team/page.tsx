@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 
@@ -70,8 +71,8 @@ function Team() {
                   variants={itemVariants}
                   className="bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden transition-shadow duration-300 hover:shadow-md"
                 >
-                  <div className="w-full aspect-[4/3] bg-slate-100 overflow-hidden">
-                    <img src={person.image} alt={person.name} className={`w-full h-full object-cover ${person.name === "Adv. Nikhat Parveen" || person.name === "Pradeep Kumar Singh" ? "object-center" : "object-center"}`} />
+                  <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+                    <Image src={person.image} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" alt={person.name} className={`w-full h-full object-cover ${person.name === "Adv. Nikhat Parveen" || person.name === "Pradeep Kumar Singh" ? "object-center" : "object-center"}`} />
                   </div>
 
                   <div className="p-4 flex flex-col grow justify-between">
@@ -101,8 +102,8 @@ function Team() {
                 variants={itemVariants}
                 className="bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden transition-shadow duration-300 hover:shadow-md"
               >
-              <div className="w-full aspect-[4/3] bg-slate-100 overflow-hidden">
-                <img src={member.image} alt={member.name} className={`w-full h-full object-cover ${member.name === "Sachin Kumar" ? "object-top" : "object-center"}`} />
+              <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+                <Image src={member.image} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" alt={member.name} className={`w-full h-full object-cover ${member.name === "Sachin Kumar" ? "object-top" : "object-center"}`} />
               </div>
 
             <div className="p-3 flex flex-col grow justify-between">

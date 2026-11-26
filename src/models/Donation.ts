@@ -13,7 +13,16 @@ const donationSchema = new Schema<IDonation>(
     donorName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
-    amount: { type: Number, required: true, min: 1 },
+    amount: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 1_000_000,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: "Donation amount must be a safe integer",
+      },
+    },
     status: {
       type: String,
       enum: ["Pending Verification", "Verified", "Rejected"],

@@ -2,7 +2,6 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
-import * as XLSX from "xlsx";
 import { useApp } from "@/context/AppContext";
 
 export interface ColumnDef {
@@ -41,6 +40,9 @@ export default function AdminPageShell({
   statusOptions,
   onStatusUpdate,
   baseUrlParams = {},
+  detailEndpoint,
+  detailFields,
+  renderDetailExtra,
 }: {
   title: string;
   description: string;
@@ -56,7 +58,6 @@ export default function AdminPageShell({
   detailFields?: Array<{ key: string; label: string }>;
   renderDetailExtra?: (item: RowData) => React.ReactNode;
 }) {
-  const props = arguments[0] as any;
   const { language } = useApp();
   const [data, setData] = useState<RowData[]>([]);
   const [total, setTotal] = useState(0);
@@ -67,7 +68,7 @@ export default function AdminPageShell({
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [detailItem, setDetailItem] = useState<RowData | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const limit = 10;
 
@@ -111,9 +112,8 @@ export default function AdminPageShell({
   }, [fetchData]);
 
   const fetchDetail = async (id: string) => {
-    const ep = (props as any).detailEndpoint;
+    const ep = detailEndpoint;
     if (!ep) return;
-    setDetailLoading(true);
     try {
       const res = await fetch(ep(id));
       if (!res.ok) throw new Error("Failed to fetch detail");
@@ -121,16 +121,14 @@ export default function AdminPageShell({
       setDetailItem(json);
     } catch (error) {
       console.error("Detail fetch error:", error);
-    } finally {
-      setDetailLoading(false);
     }
   };
 
-  const handleViewDetail = (item: RowData) => {
+  const handleViewDetail = async (item: RowData) => {
     setDetailItem(item);
-    const ep = (props as any).detailEndpoint;
-    if (ep) {
-      fetchDetail(String(item.id));
+
+    if (detailEndpoint) {
+      await fetchDetail(item.id);
     }
   };
 
@@ -146,55 +144,140 @@ export default function AdminPageShell({
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     if (!onStatusUpdate) return;
-    await onStatusUpdate(id, newStatus);
-    setData((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
-    );
+
+    try {
+      await onStatusUpdate(id, newStatus);
+
+      setData((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, status: newStatus } : item
+        )
+      );
+    } catch (error) {
+      console.error("Status update error:", error);
+      window.alert("Failed to update status. Please try again.");
+    }
   };
 
   const handleDelete = async () => {
-    if (!deletingId) return;
+    if (!deletingId || isDeleting) return;
+
+    const idToDelete = deletingId;
+    setIsDeleting(true);
+
     try {
       const res = await fetch(apiEndpoint, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: deletingId }),
+        body: JSON.stringify({ id: idToDelete }),
       });
-      if (!res.ok) throw new Error("Failed to delete");
-      setData((prev) => prev.filter((item) => item.id !== deletingId));
+
+      if (!res.ok) {
+        throw new Error(`Failed to delete (${res.status})`);
+      }
+
+      setData((prev) => prev.filter((item) => item.id !== idToDelete));
       setDeletingId(null);
     } catch (error) {
       console.error("Delete error:", error);
+      window.alert("Failed to delete this record. Please try again.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   const exportExcel = async () => {
     try {
       const params = new URLSearchParams();
-      params.set("page", "1");
-      params.set("limit", "1000");
+      params.set("limit", "50");
+
       if (search) params.set("search", search);
+
       for (const [key, value] of Object.entries(baseUrlParamsRef.current)) {
         if (value) params.set(key, value);
       }
+
       for (const [key, value] of Object.entries(filterValues)) {
         if (value) params.set(key, value);
       }
-      const res = await fetch(`${apiEndpoint}?${params.toString()}`);
-      const json = await res.json();
-      const allData: RowData[] = json.data || [];
-      if (!allData.length) return;
-      const headers = columns.map((col) => col.label);
+
+      const allData: RowData[] = [];
+      let pageNumber = 1;
+
+      while (true) {
+        params.set("page", String(pageNumber));
+
+        const res = await fetch(`${apiEndpoint}?${params.toString()}`, {
+          cache: "no-store",
+        });
+
+        if (!res.ok) {
+          throw new Error(`Failed to fetch export page ${pageNumber}`);
+        }
+
+        const json = await res.json();
+        const pageData: RowData[] = Array.isArray(json.data)
+          ? json.data
+          : [];
+
+        allData.push(...pageData);
+
+        if (pageData.length < 50) break;
+
+        pageNumber += 1;
+      }
+
+      if (!allData.length) {
+        console.warn("No data available for export");
+        return;
+      }
+
+      const escapeCsv = (value: unknown) => {
+        let text = String(value ?? "");
+
+        // Prevent spreadsheet formula injection
+        if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) {
+          text = `'${text}`;
+        }
+
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+
+      const headers = columns.map((col) => escapeCsv(col.label));
+
       const rows = allData.map((item) =>
-        columns.map((col) => String(item[col.key] ?? ""))
+        columns.map((col) => escapeCsv(item[col.key]))
       );
-      const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, title);
-      const safeTitle = title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-      XLSX.writeFile(workbook, `${safeTitle}-${new Date().toISOString().split("T")[0]}.xlsx`);
-    } catch (e) {
-      console.error(e);
+
+      const csv = [
+        headers.join(","),
+        ...rows.map((row) => row.join(",")),
+      ].join("\r\n");
+
+      const blob = new Blob(["\uFEFF", csv], {
+        type: "text/csv;charset=utf-8;",
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      const safeTitle =
+        title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") ||
+        "export";
+
+      link.href = url;
+      link.download = `${safeTitle}-${new Date()
+        .toISOString()
+        .split("T")[0]}.csv`;
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error("CSV export error:", error);
+      window.alert("CSV export failed. Please try again.");
     }
   };
 
@@ -293,10 +376,10 @@ export default function AdminPageShell({
                       {language === "en" ? "No records found." : "कोई रिकॉर्ड नहीं मिला।"}
                     </td>
                   </tr>
-                 ) : (
+                ) : (
                   data.map((item) => (
-                    <>
-                      <tr key={item.id} className="hover:bg-slate-50/60 transition-colors hidden md:table-row">
+                    <React.Fragment key={item.id}>
+                      <tr className="hover:bg-slate-50/60 transition-colors hidden md:table-row">
                         {columns.map((col) => (
                           <td key={col.key} className={`py-3 px-3 md:py-4 md:px-6 text-[10px] md:text-xs ${col.width ? `w-${col.width}` : ""}`}>
                             {col.render ? col.render(item) : String(item[col.key] ?? "")}
@@ -306,7 +389,7 @@ export default function AdminPageShell({
                           <div className="flex items-center justify-end gap-1 md:gap-2 flex-wrap">
                             <button
                               type="button"
-                              onClick={() => setDetailItem(item)}
+                              onClick={() => handleViewDetail(item)}
                               className="px-2 py-1 md:px-3 md:py-1.5 rounded-md md:rounded-lg border border-slate-200 text-[10px] md:text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
                               {language === "en" ? "View" : "देखें"}
@@ -336,7 +419,7 @@ export default function AdminPageShell({
                       </tr>
 
                       {/* Mobile Card View */}
-                      <tr key={`card-${item.id}`} className="md:hidden">
+                      <tr className="md:hidden">
                         <td colSpan={columns.length + 1} className="p-4 md:p-0">
                           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                             {columns.map((col) => (
@@ -348,7 +431,7 @@ export default function AdminPageShell({
                             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 flex-wrap">
                               <button
                                 type="button"
-                                onClick={() => setDetailItem(item)}
+                                onClick={() => handleViewDetail(item)}
                                 className="px-3 py-1.5 rounded-lg border border-slate-200 text-[10px] font-semibold text-slate-700 hover:bg-slate-50"
                               >
                                 {language === "en" ? "View" : "देखें"}
@@ -377,7 +460,7 @@ export default function AdminPageShell({
                           </div>
                         </td>
                       </tr>
-                    </>
+                    </React.Fragment>
                   ))
                 )}
               </tbody>
@@ -386,7 +469,9 @@ export default function AdminPageShell({
 
           <div className="p-4 md:p-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] md:text-xs text-slate-500">
-              {language === "en" ? `Showing ${(page - 1) * limit + 1} to ${Math.min(page * limit, total)} of ${total}` : `कुल ${total} में से ${(page - 1) * limit + 1}-${Math.min(page * limit, total)}`}
+              {language === "en"
+                ? `Showing ${(page - 1) * limit + 1} to ${Math.min(page * limit, total)} of ${total}`
+                : `कुल ${total} में से ${(page - 1) * limit + 1}-${Math.min(page * limit, total)}`}
             </p>
             <div className="flex items-center gap-1 md:gap-2">
               <button
@@ -427,17 +512,25 @@ export default function AdminPageShell({
               </button>
             </div>
             <div className="p-6 space-y-4">
-              {(((props as any).detailFields) || columns).map((col: any) => (
-                <div key={col.key}>
-                  <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
-                    {col.label}
-                  </p>
-                  <div className="text-sm text-slate-900 whitespace-pre-wrap wrap-break-word">
-                    {columns.find((c) => c.key === col.key)?.render ? (columns.find((c) => c.key === col.key) as any)?.render(detailItem) : String((detailItem as any)[col.key] ?? "")}
-                  </div>
-                </div>
-              ))}
-              {((props as any).renderDetailExtra) && detailItem && ((props as any).renderDetailExtra)(detailItem)}
+{(detailFields || columns).map((col) => {
+    const column = columns.find((c) => c.key === col.key);
+    const value = detailItem[col.key];
+
+    return (
+      <div key={col.key}>
+        <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
+          {col.label}
+        </p>
+        <div className="text-sm text-slate-900 whitespace-pre-wrap break-words">
+          {column?.render
+            ? column.render(detailItem)
+            : String(value ?? "")}
+        </div>
+      </div>
+    );
+  })}
+
+  {renderDetailExtra?.(detailItem)}
             </div>
             <div className="p-6 border-t border-slate-100 flex justify-end">
               <button
@@ -463,6 +556,7 @@ export default function AdminPageShell({
               <button
                 type="button"
                 onClick={() => setDeletingId(null)}
+                disabled={isDeleting}
                 className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold hover:bg-slate-50"
               >
                 {language === "en" ? "Cancel" : "रद्द करें"}
@@ -470,9 +564,12 @@ export default function AdminPageShell({
               <button
                 type="button"
                 onClick={handleDelete}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700"
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {language === "en" ? "Delete" : "हटाएं"}
+                {isDeleting
+                  ? (language === "en" ? "Deleting..." : "हटाया जा रहा है...")
+                  : (language === "en" ? "Delete" : "हटाएं")}
               </button>
             </div>
           </div>

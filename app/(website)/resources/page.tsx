@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FaDownload, FaFilePdf } from "react-icons/fa";
+import { FaFilePdf } from "react-icons/fa";
 import { useApp } from "@/context/AppContext";
 
 export default function ResourcesPage() {

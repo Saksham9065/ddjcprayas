@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local audit backups
+*.audit-backup
+
+# Generated CSP audit report
+/csp-hashes.json

@@ -1,37 +1,45 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FaLock, FaEnvelope, FaExclamationCircle } from "react-icons/fa";
-import { verifyAdminCredentials, setAdminAuth } from "@/lib/auth";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { setIsAdminLoggedIn, language } = useApp();
+  const { language } = useApp();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
-
-    setTimeout(() => {
-      setLoading(false);
-      const isValid = verifyAdminCredentials(email, password);
-      if (isValid) {
-        setAdminAuth(true);
-        setIsAdminLoggedIn(true);
-        router.push("/admin/dashboard");
-      } else {
-        setError(language === "en" ? "Invalid email or password. Please try again." : "अमान्य ईमेल पता या पासवर्ड। कृपया पुनः प्रयास करें।");
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ email, password }),
+      });
+      const data: { error?: string } = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Login failed");
       }
-    }, 1000);
+      setPassword("");
+      router.replace("/admin/dashboard");
+      router.refresh();
+    } catch {
+      setError(language === "en" ? "Invalid email or password. Please try again." : "अमान्य ईमेल पता या पासवर्ड। कृपया पुनः प्रयास करें।");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -41,7 +49,7 @@ export default function AdminLoginPage() {
         {/* Header */}
         <div className="text-center space-y-3">
           <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto border border-slate-100 shadow-sm overflow-hidden">
-            <img src="/images/logo/ddjc-logo.jpg" alt="DDJC Logo" className="h-full w-full object-cover" />
+            <Image width={64} height={64} src="/images/logo/ddjc-logo.jpg" alt="DDJC Logo" className="h-full w-full object-cover" />
           </div>
           <h1 className="text-2xl font-black text-[#0A2540] tracking-tight">{language === "en" ? "Admin Portal Sign In" : "एडमिन पोर्टल साइन इन"}</h1>
           <p className="text-xs text-slate-500">

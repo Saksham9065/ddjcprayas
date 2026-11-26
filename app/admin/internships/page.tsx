@@ -32,7 +32,6 @@ export default function AdminInternshipsPage() {
     )},
     { key: "email", label: language === "en" ? "Email" : "ईमेल", render: (item) => String(item.email ?? "") },
     { key: "field", label: language === "en" ? "Field of Study" : "अध्ययन क्षेत्र", render: (item) => String(item.field ?? (language === "en" ? "Not Available" : "उपलब्ध नहीं")) },
-    { key: "resume", label: language === "en" ? "Resume" : "रिज्यूमे", render: (item) => String(item.resume ?? "") },
     { key: "status", label: language === "en" ? "Status" : "स्थिति", render: (item) => {
       const styles: Record<string, string> = {
         Pending: "bg-amber-50 text-amber-700 border border-amber-200",

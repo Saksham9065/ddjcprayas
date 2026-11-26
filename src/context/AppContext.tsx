@@ -88,7 +88,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    loadData();
+    fetch("/api/admin/session", { credentials: "same-origin", cache: "no-store" }).then((res) => { if (res.ok) loadData(); }).catch((error) => console.error("Error verifying admin session:", error));
 
     return () => {
       isMounted = false;

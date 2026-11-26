@@ -71,7 +71,7 @@ export default function AdminContactsPage() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await fetch("/api/admin/contacts?limit=1000");
+        const res = await fetch("/api/admin/contacts?limit=50");
         const json = await res.json();
         const data = json.data || [];
         const total = data.length;

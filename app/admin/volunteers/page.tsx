@@ -32,6 +32,7 @@ export default function AdminVolunteersPage() {
     { key: "email", label: language === "en" ? "Email" : "ईमेल", render: (item) => String(item.email ?? "") },
     { key: "occupation", label: language === "en" ? "Occupation" : "व्यवसाय", render: (item) => String(item.occupation ?? (language === "en" ? "Not Available" : "उपलब्ध नहीं")) },
     { key: "workMode", label: language === "en" ? "Work Mode" : "कार्य मोड", render: (item) => String(item.workMode ?? (language === "en" ? "Not Available" : "उपलब्ध नहीं")) },
+    { key: "statement", label: language === "en" ? "Purpose / Message" : "उद्देश्य / संदेश", render: (item) => String(item.statement ?? (language === "en" ? "Not Available" : "उपलब्ध नहीं")) },
     { key: "status", label: language === "en" ? "Status" : "स्थिति", render: (item) => {
       const styles: Record<string, string> = {
         Pending: "bg-amber-50 text-amber-700 border border-amber-200",

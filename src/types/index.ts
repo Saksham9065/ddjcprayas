@@ -55,7 +55,6 @@ export interface JoinApplication {
   statement?: string;
   experience?: string;
   position?: string;
-  resume?: string;
   university?: string;
   field?: string;
   status: "Pending" | "Reviewed" | "Accepted" | "Rejected";

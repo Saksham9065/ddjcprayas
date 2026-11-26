@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { FaArrowRight, FaUsers, FaGraduationCap, FaHandHoldingHeart, FaBookOpen } from "react-icons/fa";
 import { useApp } from "@/context/AppContext";
 

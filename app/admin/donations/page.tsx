@@ -59,26 +59,54 @@ export default function AdminDonationsPage() {
   ];
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchStats = async () => {
       try {
-        const res = await fetch("/api/admin/donations?limit=1000");
+        const res = await fetch("/api/admin/stats", {
+          cache: "no-store",
+        });
+
+        if (!res.ok) {
+          throw new Error(`Failed to fetch donation stats (${res.status})`);
+        }
+
         const json = await res.json();
-        const data = json.data || [];
-        const total = data.length;
-        const totalAmount = data.reduce((sum: number, d: Record<string, unknown>) => sum + (Number(d.amount) || 0), 0);
-        const pending = data.filter((d: Record<string, unknown>) => d.status === "Pending Verification").length;
-        const verified = data.filter((d: Record<string, unknown>) => d.status === "Verified").length;
+
+        if (cancelled) return;
+
         setStats([
-          { label: language === "en" ? "Total Donations" : "कुल दान", value: total, color: "bg-slate-800" },
-          { label: language === "en" ? "Total Amount" : "कुल राशि", value: totalAmount, color: "bg-indigo-500" },
-          { label: language === "en" ? "Pending" : "लंबित", value: pending, color: "bg-amber-500" },
-          { label: language === "en" ? "Verified" : "सत्यापित", value: verified, color: "bg-emerald-500" },
+          {
+            label: language === "en" ? "Total Donations" : "कुल दान",
+            value: json.donations ?? 0,
+            color: "bg-slate-800",
+          },
+          {
+            label: language === "en" ? "Total Amount" : "कुल राशि",
+            value: Number(json.donationAmount ?? 0),
+            color: "bg-indigo-500",
+          },
+          {
+            label: language === "en" ? "Pending" : "लंबित",
+            value: json.pendingDonations ?? 0,
+            color: "bg-amber-500",
+          },
+          {
+            label: language === "en" ? "Verified" : "सत्यापित",
+            value: json.verifiedDonations ?? 0,
+            color: "bg-emerald-500",
+          },
         ]);
-      } catch (e) {
-        console.error(e);
+      } catch (error) {
+        console.error("Donation stats fetch error:", error);
       }
     };
+
     fetchStats();
+
+    return () => {
+      cancelled = true;
+    };
   }, [language]);
 
   return (
@@ -95,11 +123,15 @@ export default function AdminDonationsPage() {
         { label: language === "en" ? "Rejected" : "अस्वीकृत", value: "Rejected" },
       ]}
       onStatusUpdate={async (id, status) => {
-        await fetch("/api/admin/donations", {
+        const res = await fetch("/api/admin/donations", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, status }),
         });
+
+        if (!res.ok) {
+          throw new Error(`Failed to update donation status (${res.status})`);
+        }
       }}
     />
   );
