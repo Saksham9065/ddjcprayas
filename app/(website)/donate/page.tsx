@@ -80,7 +80,7 @@ export default function DonatePage() {
                <p><strong className="text-white">{language === "en" ? "Branch Address:" : "शाखा पता:"}</strong> {language === "en" ? "Orai Branch, Prakash Complex, Opposite District Court, Orai – Jalaun, U.P." : "उरई शाखा, प्रकाश कॉम्प्लेक्स, ऑप्पोसिट डिस्ट्रिक्ट कोर्ट, उरई – जालौन, उ.प्र."}</p>
              </div>
             <div className="flex justify-center mt-4">
-                <a href="upi://pay?pa=9453645931@indianbk&pn=Prayas%20Jan%20Utthan%20Samiti&cu=INR" className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                <a href="upi://pay?pa=pjus9453645931@indianbk&pn=Prayas%20Jan%20Utthan%20Samiti&cu=INR" className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
                   <Image src="/images/upi/image.png" alt="UPI" width={32} height={32} className="h-8 w-8 object-contain" />
                 </a>
               </div>
