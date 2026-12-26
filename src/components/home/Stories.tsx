@@ -87,7 +87,7 @@ export default function Stories() {
   const scrollByCard = (dir: number) => {
     const track = trackRef.current;
     if (!track) return;
-    const card = track.querySelector("div");
+    const card = track.querySelector("a");
     const width = card ? card.offsetWidth + 24 : 320;
     track.scrollBy({ left: dir * width, behavior: "smooth" });
   };
@@ -100,7 +100,7 @@ export default function Stories() {
       if (track.scrollLeft >= maxScroll) {
         track.scrollTo({ left: 0, behavior: "smooth" });
       } else {
-        const card = track.querySelector("div");
+        const card = track.querySelector("a");
         const width = card ? card.offsetWidth + 24 : 320;
         track.scrollBy({ left: width, behavior: "smooth" });
       }
@@ -147,25 +147,19 @@ export default function Stories() {
             <Link
               key={story.id}
               href={{ pathname: "/media/stories", query: { id: String(story.id) } }}
-              passHref
-              legacyBehavior
-              className="block"
+              className="block snap-start shrink-0 w-[85%] sm:w-[48%] lg:w-[31%] bg-slate-50 border border-slate-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow cursor-pointer"
             >
-              <div
-                className="snap-start shrink-0 w-[85%] sm:w-[48%] lg:w-[31%] bg-slate-50 border border-slate-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-              >
-                <div className="p-6">
-                  <p className="text-sm text-slate-600 leading-relaxed mb-5 line-clamp-3">
-                    “{language === "en" ? story.summaryEn : story.summaryHi}”
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-navy text-gold flex items-center justify-center font-bold text-sm">
-                      {story.name.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="font-bold text-navy text-sm leading-tight">{story.name}</p>
-                      <p className="text-xs text-slate-500">{story.location}</p>
-                    </div>
+              <div className="p-6">
+                <p className="text-sm text-slate-600 leading-relaxed mb-5 line-clamp-3">
+                  “{language === "en" ? story.summaryEn : story.summaryHi}”
+                </p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-navy text-gold flex items-center justify-center font-bold text-sm">
+                    {story.name.charAt(0)}
+                  </div>
+                  <div>
+                    <p className="font-bold text-navy text-sm leading-tight">{story.name}</p>
+                    <p className="text-xs text-slate-500">{story.location}</p>
                   </div>
                 </div>
               </div>

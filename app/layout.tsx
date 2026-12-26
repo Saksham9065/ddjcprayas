@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Geist } from "next/font/google";
 import { AppProvider } from "@/context/AppContext";
-import RootContent from "./root-content";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import Script from "next/script";
@@ -33,9 +32,7 @@ export default function RootLayout({
         <Script src="/analytics.js" strategy="afterInteractive" />
       </head>
       <body className={`${inter.className} bg-white text-slate-900 antialiased`}>
-        <AppProvider>
-          <RootContent>{children}</RootContent>
-        </AppProvider>
+        <AppProvider>{children}</AppProvider>
       </body>
     </html>
   );

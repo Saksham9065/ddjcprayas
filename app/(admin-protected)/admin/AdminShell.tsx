@@ -1,8 +1,7 @@
-
 "use client";
 
 import Image from "next/image";
-import React, { ReactNode, useState, useEffect } from "react";
+import React, { ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,7 +17,7 @@ import {
 } from "react-icons/fa";
 import { useApp } from "@/context/AppContext";
 
-export default function AdminLayout({
+export default function AdminShell({
   children,
 }: {
   children: ReactNode;
@@ -28,57 +27,7 @@ export default function AdminLayout({
   const { language } = useApp();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(
-    pathname !== "/admin/login"
-  );
   const [loggingOut, setLoggingOut] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-
-  useEffect(() => {
-    if (pathname === "/admin/login") {
-      return;
-    }
-
-    let active = true;
-
-    async function verifySession() {
-      try {
-        const response = await fetch("/api/admin/session", {
-          method: "GET",
-          credentials: "same-origin",
-          cache: "no-store",
-        });
-
-        if (!active) return;
-
-        if (!response.ok) {
-          router.replace("/admin/login");
-          return;
-        }
-
-        const data = await response.json();
-
-        if (!active) return;
-
-        if (data?.authenticated === true) {
-          setAuthenticated(true);
-          setCheckingSession(false);
-        } else {
-          router.replace("/admin/login");
-        }
-      } catch {
-        if (active) {
-          router.replace("/admin/login");
-        }
-      }
-    }
-
-    verifySession();
-
-    return () => {
-      active = false;
-    };
-  }, [pathname, router]);
 
   const navItems = [
     {
@@ -128,7 +77,6 @@ export default function AdminLayout({
         throw new Error("Logout failed");
       }
 
-      setAuthenticated(false);
       router.replace("/admin/login");
       router.refresh();
     } catch (error) {
@@ -140,22 +88,6 @@ export default function AdminLayout({
           : "लॉगआउट नहीं हो सका। कृपया दोबारा प्रयास करें।"
       );
     }
-  }
-
-  if (pathname === "/admin/login") {
-    return <>{children}</>;
-  }
-
-  if (checkingSession || !authenticated) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-sm font-medium text-slate-600">
-          {language === "en"
-            ? "Verifying admin session..."
-            : "एडमिन सत्र सत्यापित किया जा रहा है..."}
-        </p>
-      </div>
-    );
   }
 
   return (
@@ -197,7 +129,9 @@ export default function AdminLayout({
         <div className="p-6 border-b border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#000000] flex items-center justify-center text-lg shadow-md overflow-hidden">
-              <Image width={40} height={40}
+              <Image
+                width={40}
+                height={40}
                 src="/images/logo/ddjc-logo.jpg"
                 alt="DDJC Logo"
                 className="h-full w-full object-cover"

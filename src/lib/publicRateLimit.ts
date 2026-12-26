@@ -1,3 +1,5 @@
+import "server-only";
+
 
 import { connectToDatabase } from "@/utils/db";
 import { PublicRateLimit } from "@/models/PublicRateLimit";

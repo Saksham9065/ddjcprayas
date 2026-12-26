@@ -1,6 +1,4 @@
-"use client";
 
-import React from "react";
 import Hero from "@/components/home/Hero";
 import HowItWorksWithStats from "@/components/home/HowItWorksWithStats";
 import Stories from "@/components/home/Stories";
